@@ -60,6 +60,7 @@ public class MainMenuUI : MonoBehaviour
     {
         if (starting) { return; }
         starting = true;
+        Checkpoint.Clear();
         int index = SceneUtility.GetBuildIndexByScenePath(firstLevelPath);
         if (index < 0) { index = 2; }
         if (TransicionEscenasUI.instancia != null) { TransicionEscenasUI.instancia.DisolverSalida(index); }

@@ -81,11 +81,31 @@ public class PlayerMovement : MonoBehaviour
         var playerInput = GetComponent<PlayerInput>();
         if (playerInput != null) { jumpAction = playerInput.actions["Jump"]; }
         facing = transform.localScale.x < 0 ? -1 : 1;
+
+        // Reaparecer en el último punto de control
+        if (Checkpoint.TryGet(out Vector3 spawn))
+        {
+            transform.position = spawn + Vector3.up * 0.1f;
+            foreach (var cam in FindObjectsByType<Unity.Cinemachine.CinemachineCamera>(FindObjectsSortMode.None)) { cam.PreviousStateIsValid = false; }
+        }
+    }
+
+    bool frozen;
+
+    // Detiene el control (p. ej. al completar el nivel).
+    public void Freeze()
+    {
+        frozen = true;
+        moveInput = Vector2.zero;
+        isInvulnerable = true;
+        var playerInput = GetComponent<PlayerInput>();
+        if (playerInput != null) { playerInput.enabled = false; }
     }
 
     void Update()
     {
         if (!isAlive) { return; }
+        if (frozen) { CheckGround(); UpdateSquash(); UpdateAnimator(); return; }
 
         CheckGround();
         TryConsumeJump();

@@ -71,7 +71,15 @@ public class EnemyMovement : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (dead || Time.time < stunUntil) { return; }
+        if (dead) { return; }
+        if (Time.time < stunUntil)
+        {
+            // Retroceso horizontal que se frena y no cae por bordes (el cuerpo es kinematic, sin gravedad)
+            float vx = Mathf.MoveTowards(myRB.linearVelocityX, 0f, hurtKnockback.x * 4f * Time.fixedDeltaTime);
+            if (vx != 0f && !GroundAhead(Mathf.Sign(vx))) { vx = 0f; }
+            myRB.linearVelocity = new Vector2(vx, 0f);
+            return;
+        }
 
         if (Time.time >= nextFlipTime && (WallAhead() || !GroundAhead()))
         {
@@ -84,10 +92,12 @@ public class EnemyMovement : MonoBehaviour
 
     float Dir => Mathf.Sign(moveSpeed);
 
-    bool GroundAhead()
+    bool GroundAhead() => GroundAhead(Dir);
+
+    bool GroundAhead(float dir)
     {
         Bounds b = body.bounds;
-        Vector2 origin = new Vector2(b.center.x + Dir * (b.extents.x + 0.1f), b.min.y + 0.2f);
+        Vector2 origin = new Vector2(b.center.x + dir * (b.extents.x + 0.1f), b.min.y + 0.2f);
         return Physics2D.Raycast(origin, Vector2.down, 0.8f, groundMask);
     }
 
@@ -121,7 +131,7 @@ public class EnemyMovement : MonoBehaviour
 
         stunUntil = Time.time + hurtStun;
         myAnimator.SetTrigger("Hurt");
-        myRB.linearVelocity = new Vector2(away * hurtKnockback.x, hurtKnockback.y);
+        myRB.linearVelocity = new Vector2(away * hurtKnockback.x, 0f);
     }
 
     void Die(float away)
@@ -129,11 +139,22 @@ public class EnemyMovement : MonoBehaviour
         dead = true;
         hurtbox.enabled = false;
         myAnimator.SetTrigger("Die");
-        myRB.linearVelocity = new Vector2(away * hurtKnockback.x * 0.5f, hurtKnockback.y);
+        myRB.linearVelocity = Vector2.zero;   // se queda en el suelo
         var session = FindAnyObjectByType<Gamesession>();
-        if (session != null) { session.AddToScore(scoreOnDeath); }
-        GameFX.Dust(body.bounds.center, 14);
-        Destroy(gameObject, 0.9f);
+        if (session != null) { session.EnemyKilled(scoreOnDeath); }
+        GameFX.Dust(new Vector2(body.bounds.center.x, body.bounds.min.y), 14);
+        StartCoroutine(FadeAndDestroy());
+    }
+
+    IEnumerator FadeAndDestroy()
+    {
+        yield return new WaitForSeconds(0.9f);   // dejar ver la animación de muerte
+        for (float t = 0f; t < 0.6f; t += Time.deltaTime)
+        {
+            sprite.color = new Color(1f, 1f, 1f, 1f - t / 0.6f);
+            yield return null;
+        }
+        Destroy(gameObject);
     }
 
     IEnumerator Flash()

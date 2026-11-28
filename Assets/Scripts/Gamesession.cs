@@ -13,12 +13,16 @@ public class Gamesession : MonoBehaviour
     [SerializeField] Slider healthSlider;
     [SerializeField] Image healthBar;
 
-
     bool isAlive = true;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    public int Score => totalScore;
+    public int CoinsCollected { get; private set; }
+    public int TotalCoins { get; private set; }
+    public int EnemiesDefeated { get; private set; }
+
     void Start()
     {
+        TotalCoins = FindObjectsByType<PickUp>(FindObjectsSortMode.None).Length;
         healthSlider.maxValue = playerHealth;
         healthSlider.value = playerHealth;
         scoreText.text = totalScore.ToString();
@@ -35,18 +39,37 @@ public class Gamesession : MonoBehaviour
     {
         totalScore += pointsToAdd;
         scoreText.text = totalScore.ToString();
+        LeanTween.cancel(scoreText.gameObject);
+        scoreText.transform.localScale = Vector3.one * 1.3f;
+        LeanTween.scale(scoreText.gameObject, Vector3.one, 0.25f).setEaseOutBack();
+    }
+
+    public void CoinCollected(int points)
+    {
+        CoinsCollected++;
+        AddToScore(points);
+    }
+
+    public void EnemyKilled(int points)
+    {
+        EnemiesDefeated++;
+        AddToScore(points);
     }
 
     public void AddToHealth(int totalHealth)
     {
-        playerHealth += totalHealth;
-        healthText.text = playerHealth.ToString() + "/" + healthSlider.maxValue.ToString();
-        healthSlider.value = playerHealth;
+        playerHealth = Mathf.Min(playerHealth + totalHealth, (int)healthSlider.maxValue);
+        UpdateHealthUI();
     }
 
     public void RemoveHealth(int damage)
     {
-        playerHealth -= damage;
+        playerHealth = Mathf.Max(0, playerHealth - damage);
+        UpdateHealthUI();
+    }
+
+    void UpdateHealthUI()
+    {
         healthText.text = playerHealth.ToString() + "/" + healthSlider.maxValue.ToString();
         healthSlider.value = playerHealth;
     }

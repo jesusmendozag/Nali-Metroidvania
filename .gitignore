@@ -31,3 +31,19 @@
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# Pistas del Mayan Themed Music Pack que el juego no usa (pesan ~190 MB)
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Boss Battle/
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Boss Battle.meta
+/Assets/Sounds/Mayan Themed - Music Asset Pack/End of the Game/
+/Assets/Sounds/Mayan Themed - Music Asset Pack/End of the Game.meta
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Game Over/
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Game Over.meta
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Level 1/
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Level 1.meta
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Level 3/
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Level 3.meta
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Level 4/
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Level 4.meta
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Pause/
+/Assets/Sounds/Mayan Themed - Music Asset Pack/Pause.meta

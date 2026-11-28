@@ -29,7 +29,7 @@ El menú **Nali** del editor contiene herramientas para regenerar el menú princ
 
 Gracias a los creadores que comparten su trabajo:
 
-- **Mayan Themed Music Pack** — [Prime Game Sound](https://primegamesound.itch.io/mayan-themed-music-pack-20-loops-16bit) ([primegamesound.com](https://www.primegamesound.com))
+- **Mayan Themed Music Pack** — [Prime Game Sound](https://primegamesound.itch.io/mayan-themed-music-pack-20-loops-16bit) ([primegamesound.com](https://www.primegamesound.com) · [SoundCloud](https://soundcloud.com/user-584233127/sets/mayan-themed-music-asset-pack-for-video-games))
 - **Great Pyramids, Face to Face, Life in Forest** — Alexandr Zhelanov, de [Forgotten music of Aztecs](https://opengameart.org/content/forgotten-music-of-aztecs) en OpenGameArt.org (CC-BY 3.0)
 - **Ritual Traps** — [OpenGameArt.org](https://opengameart.org/content/ritual-traps) (CC-BY 4.0)
 

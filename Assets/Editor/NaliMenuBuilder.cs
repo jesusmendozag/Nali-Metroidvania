@@ -171,7 +171,7 @@ public static class NaliMenuBuilder
     const string CreditsText =
         "<color=#F5C95A>MUSICA</color>\n" +
         "<size=80%>Mayan Themed Music Pack  -  <color=#9FD8C8>Prime Game Sound</color>\n" +
-        "<size=70%>primegamesound.itch.io  /  primegamesound.com</size>\n\n" +
+        "<size=70%>primegamesound.itch.io  /  primegamesound.com  /  soundcloud.com/user-584233127</size>\n\n" +
         "Great Pyramids  -  Face to Face  -  Life in Forest\n" +
         "<color=#9FD8C8>Alexandr Zhelanov</color>\n" +
         "<size=70%>\"Forgotten music of Aztecs\"  -  OpenGameArt.org  -  CC-BY 3.0</size>\n\n" +

@@ -8,6 +8,7 @@ public class GameFX : MonoBehaviour
 {
     static GameFX instance;
     ParticleSystem particles;
+    ParticleSystem embers;
     CinemachineImpulseSource impulse;
     Coroutine hitStopRoutine;
 
@@ -23,7 +24,8 @@ public class GameFX : MonoBehaviour
     void Awake()
     {
         instance = this;
-        BuildParticles();
+        particles = BuildParticles("FX_Particles", 0.25f);
+        embers = BuildParticles("FX_Embers", -0.01f);
         impulse = gameObject.AddComponent<CinemachineImpulseSource>();
         impulse.ImpulseDefinition.ImpulseDuration = 0.18f;
         impulse.DefaultVelocity = new Vector3(0.4f, -1f, 0f);
@@ -33,11 +35,11 @@ public class GameFX : MonoBehaviour
         }
     }
 
-    void BuildParticles()
+    ParticleSystem BuildParticles(string name, float gravity)
     {
-        var go = new GameObject("FX_Particles");
+        var go = new GameObject(name);
         go.transform.SetParent(transform);
-        particles = go.AddComponent<ParticleSystem>();
+        var particles = go.AddComponent<ParticleSystem>();
         particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
         var main = particles.main;
@@ -47,7 +49,7 @@ public class GameFX : MonoBehaviour
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.5f);
         main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 6f);
         main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.22f);
-        main.gravityModifier = 0.25f;
+        main.gravityModifier = gravity;
         main.maxParticles = 300;
 
         var emission = particles.emission;
@@ -67,6 +69,7 @@ public class GameFX : MonoBehaviour
         if (shader == null) { shader = Shader.Find("Sprites/Default"); }
         rend.material = new Material(shader);
         rend.sortingOrder = 50;
+        return particles;
     }
 
     void EmitAt(Vector2 pos, int count, Color color, float speedMul)
@@ -88,6 +91,21 @@ public class GameFX : MonoBehaviour
 
     public static void Dust(Vector2 pos, int count = 8) => I.EmitAt(pos, count, new Color(0.85f, 0.78f, 0.62f, 0.9f), 0.7f);
     public static void Sparks(Vector2 pos, Color color, int count = 12) => I.EmitAt(pos, count, color, 1.4f);
+
+    // Brasa que sube lentamente (fuego de los braseros)
+    public static void Ember(Vector2 pos)
+    {
+        var p = new ParticleSystem.EmitParams
+        {
+            position = pos + new Vector2(Random.Range(-0.2f, 0.2f), 0f),
+            velocity = new Vector2(Random.Range(-0.3f, 0.3f), Random.Range(1.5f, 2.5f)),
+            startColor = Random.value > 0.5f ? new Color(1f, 0.75f, 0.3f) : new Color(1f, 0.45f, 0.15f),
+            startSize = Random.Range(0.06f, 0.12f),
+            startLifetime = Random.Range(0.6f, 1f),
+            applyShapeToPosition = false
+        };
+        I.embers.Emit(p, 1);
+    }
 
     public static void Shake(float force = 0.5f)
     {

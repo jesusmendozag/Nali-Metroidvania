@@ -1,21 +1,24 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Gema de control: al tocarla, morir te devuelve aquí en lugar del inicio del nivel.
+// Estela maya de control: al tocarla se enciende el brasero y la greca brilla en jade.
+// Morir te devuelve aquí en lugar del inicio del nivel.
 [RequireComponent(typeof(BoxCollider2D))]
 public class Checkpoint : MonoBehaviour
 {
     static string savedScene;
     static Vector3 savedPosition;
 
-    [SerializeField] Color inactiveColor = new Color(0.45f, 0.5f, 0.5f);
-    [SerializeField] Color activeColor = new Color(0.36f, 0.95f, 0.75f);
+    [SerializeField] SpriteRenderer glyph;
+    [SerializeField] SpriteRenderer flame;
+    [SerializeField] Sprite[] flameFrames;
+    [SerializeField] float flameFps = 10f;
+    [SerializeField] Color glyphColor = new Color(0.36f, 0.95f, 0.75f);
     [SerializeField] AudioClip activateSound;
 
-    SpriteRenderer gem;
     HintText label;
     bool active;
-    Vector3 gemBase;
+    float nextEmber;
 
     public static bool TryGet(out Vector3 position)
     {
@@ -28,22 +31,30 @@ public class Checkpoint : MonoBehaviour
     void Awake()
     {
         GetComponent<BoxCollider2D>().isTrigger = true;
-        gem = GetComponentInChildren<SpriteRenderer>();
         label = GetComponentInChildren<HintText>(true);
-        if (gem != null) { gemBase = gem.transform.localPosition; }
         active = TryGet(out Vector3 p) && Vector3.Distance(p, transform.position) < 0.5f;
         Refresh();
     }
 
     void Update()
     {
-        if (gem == null) { return; }
+        if (!active) { return; }
         float t = Time.time;
-        gem.transform.localPosition = gemBase + Vector3.up * Mathf.Sin(t * 2.5f) * 0.15f;
-        if (active)
+        if (flame != null && flameFrames != null && flameFrames.Length > 0)
         {
-            float pulse = 0.85f + 0.15f * Mathf.Sin(t * 5f);
-            gem.color = activeColor * pulse + new Color(0, 0, 0, 1f - pulse);
+            flame.sprite = flameFrames[(int)(t * flameFps) % flameFrames.Length];
+            float s = 1f + Mathf.Sin(t * 13f) * 0.05f;
+            flame.transform.localScale = new Vector3(1f, s, 1f);
+            if (t >= nextEmber)
+            {
+                nextEmber = t + Random.Range(0.15f, 0.4f);
+                GameFX.Ember(flame.transform.position + Vector3.up * 0.4f);
+            }
+        }
+        if (glyph != null)
+        {
+            var c = glyphColor; c.a = 0.65f + 0.35f * Mathf.Sin(t * 3f);
+            glyph.color = c;
         }
     }
 
@@ -54,13 +65,16 @@ public class Checkpoint : MonoBehaviour
         savedScene = SceneManager.GetActiveScene().path;
         savedPosition = transform.position;
         Refresh();
-        GameFX.Sparks(gem != null ? gem.transform.position : transform.position, activeColor, 24);
+        Vector3 fx = flame != null ? flame.transform.position : transform.position + Vector3.up * 2f;
+        GameFX.Sparks(fx, new Color(1f, 0.7f, 0.25f), 20);
+        GameFX.Sparks(glyph != null ? glyph.bounds.center : transform.position, glyphColor, 14);
         if (activateSound != null) { AudioSource.PlayClipAtPoint(activateSound, Camera.main.transform.position); }
         if (label != null) { label.ShowFor(2.5f); }
     }
 
     void Refresh()
     {
-        if (gem != null) { gem.color = active ? activeColor : inactiveColor; }
+        if (flame != null) { flame.enabled = active; }
+        if (glyph != null) { glyph.color = active ? glyphColor : Color.clear; }
     }
 }

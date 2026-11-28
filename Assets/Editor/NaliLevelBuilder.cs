@@ -55,11 +55,10 @@ public static class NaliLevelBuilder
         Spawn(GameObject.Find("EnemiesEsqueletos"), 104f, -11f, enemies.t);
 
         // --- Puntos de control ---
-        var gem = MakeSprite("Assets/Art/Checkpoint_Gem.png", DrawGem, 12, 16);
-        var stone = MakeSprite("Assets/Art/Checkpoint_Stone.png", DrawStone, 16, 8);
+        var art = CheckpointArt.Build();
         var cps = new Group(root, "PuntosDeControl");
-        MakeCheckpoint(28f, -11f, gem, stone, cps.t);
-        MakeCheckpoint(82f, -10f, gem, stone, cps.t);
+        MakeCheckpoint(28f, -11f, art, cps.t);
+        MakeCheckpoint(82f, -10f, art, cps.t);
 
         // --- Pistas para el jugador ---
         var hints = new Group(root, "Pistas");
@@ -122,7 +121,17 @@ public static class NaliLevelBuilder
         e.name = template.name;
     }
 
-    static void MakeCheckpoint(float x, float yFrom, Sprite gem, Sprite stone, UnityEngine.Transform parent)
+    static SpriteRenderer Child(string name, UnityEngine.Transform parent, Sprite sprite, Vector2 local, int order)
+    {
+        var sr = new GameObject(name).AddComponent<SpriteRenderer>();
+        sr.transform.SetParent(parent, false);
+        sr.transform.localPosition = local;
+        sr.sprite = sprite;
+        sr.sortingOrder = order;
+        return sr;
+    }
+
+    static void MakeCheckpoint(float x, float yFrom, CheckpointArt.Result art, UnityEngine.Transform parent)
     {
         if (!Ground(x, yFrom, 10f, out Vector2 s)) { Debug.LogWarning("[Nali] Sin suelo para checkpoint en x=" + x); return; }
         var go = new GameObject("Checkpoint");
@@ -131,18 +140,21 @@ public static class NaliLevelBuilder
         var box = go.AddComponent<BoxCollider2D>();
         box.isTrigger = true; box.size = new Vector2(2f, 4f); box.offset = new Vector2(0f, 2f);
 
-        var st = new GameObject("Pedestal").AddComponent<SpriteRenderer>();
-        st.transform.SetParent(go.transform, false);
-        st.transform.localPosition = new Vector3(0f, 0.65f, 0f);
-        st.sprite = stone; st.sortingOrder = 4;
+        Child("Estela", go.transform, art.stela, Vector2.zero, 4);
+        var glyph = Child("Glifo", go.transform, art.glyph, Vector2.zero, 5);
+        var flame = Child("Fuego", go.transform, art.flames[0], new Vector2(0f, art.stelaHeight - 0.2f), 6);
 
-        var g = new GameObject("Gem").AddComponent<SpriteRenderer>();
-        g.transform.SetParent(go.transform, false);
-        g.transform.localPosition = new Vector3(0f, 2.4f, 0f);
-        g.sprite = gem; g.sortingOrder = 5;
+        var cp = go.AddComponent<Checkpoint>();
+        var cso = new SerializedObject(cp);
+        cso.FindProperty("glyph").objectReferenceValue = glyph;
+        cso.FindProperty("flame").objectReferenceValue = flame;
+        var fp = cso.FindProperty("flameFrames");
+        fp.arraySize = art.flames.Length;
+        for (int i = 0; i < art.flames.Length; i++) fp.GetArrayElementAtIndex(i).objectReferenceValue = art.flames[i];
+        cso.FindProperty("activateSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/transitionUI.mp3");
+        cso.ApplyModifiedProperties();
 
-        go.AddComponent<Checkpoint>();
-        var label = Hint("PUNTO DE CONTROL", s + new Vector2(0f, 4.6f), go.transform);
+        var label = Hint("PUNTO DE CONTROL", s + new Vector2(0f, art.stelaHeight + 2f), go.transform);
         var so = new SerializedObject(label.GetComponent<HintText>());
         so.FindProperty("proximity").boolValue = false;
         so.ApplyModifiedProperties();
@@ -165,43 +177,145 @@ public static class NaliLevelBuilder
         return t;
     }
 
-    // ---------- sprites generados (pixel art) ----------
-    delegate Color PixelFn(int x, int y, int w, int h);
+}
 
-    static Sprite MakeSprite(string path, PixelFn fn, int w, int h)
+// Pixel art de la estela maya del checkpoint, definido como cuadrícula de caracteres (fila superior primero).
+public static class CheckpointArt
+{
+    public class Result { public Sprite stela, glyph; public Sprite[] flames; public float stelaHeight; }
+
+    const int PPU = 10;
+
+    // O contorno · L piedra clara · M piedra · D sombra/tallado · G glifo tallado · m musgo · B brasero · b borde del brasero
+    static readonly string[] Stela =
     {
+        "..OOOOOOOOOOOOOOOO..",
+        "..ObbbbbbbbbbbbbbO..",
+        "...OBBBBBBBBBBBBO...",
+        "....OBBBBBBBBBBO....",
+        ".....OOOOOOOOOO.....",
+        "......OOOOOOOO......",
+        "......OLLLLLLO......",
+        "....OOOMMMMMMOOO....",
+        "....OLLLLLLLLLLO....",
+        "...OOMMMMMMMMMMOO...",
+        "...OLLLLLLLLLLLLO...",
+        "...OLMMMMMMMMMMDO...",
+        "...OLMGGGGGGGGMDO...",
+        "...OLMGMMMMMMGMDO...",
+        "...OLMGMGGGGMGMDO...",
+        "...OLMGMGMMGMGMDO...",
+        "...OLMGMGMGGMGMDO...",
+        "...OLMGMGMMMMGMDO...",
+        "...OLMGMGGGGGGMDO...",
+        "...OLMGMMMMMMGMDO...",
+        "...OLMGGGGGGMGMDO...",
+        "...OLMGMMMMGMGMDO...",
+        "...OLMGMGGMGMGMDO...",
+        "...OLMGGGGGGGGMDO...",
+        "...OLMMMMMMMMMMDO...",
+        "...OLmMMMMMMMMmDO...",
+        "...OLmmMMMMMMmmDO...",
+        "...OLMMMMMMMMMMDO...",
+        "...ODDDDDDDDDDDDO...",
+        "..OOOOOOOOOOOOOOOO..",
+        ".OLLLLLLLLLLLLLLLLO.",
+        ".OMMMmMMMMMMMMMMMDO.",
+        ".ODDDDDDDDDDDDDDDDO.",
+        ".OOOOOOOOOOOOOOOOOO.",
+    };
+
+    static readonly string[] Flame =
+    {
+        "....r.....",
+        "....rr....",
+        "...rRr....",
+        "...rRRr...",
+        "..rRRRr...",
+        "..rRYRRr..",
+        ".rRRYYRr..",
+        ".rRYYYRRr.",
+        ".rRYWWYRr.",
+        "rRRYWWYRRr",
+        "rRYYWWYYRr",
+        ".rRYYYYRr.",
+        "..rRRRRr..",
+        "...rrrr...",
+    };
+
+    static Color C(char ch, bool glyphOnly)
+    {
+        if (glyphOnly) return ch == 'G' ? Color.white : Color.clear;
+        switch (ch)
+        {
+            case 'O': return new Color(0.22f, 0.16f, 0.11f);
+            case 'L': return new Color(0.94f, 0.87f, 0.69f);
+            case 'M': return new Color(0.81f, 0.71f, 0.51f);
+            case 'D': case 'G': return new Color(0.56f, 0.46f, 0.31f);
+            case 'm': return new Color(0.42f, 0.62f, 0.30f);
+            case 'B': return new Color(0.29f, 0.21f, 0.15f);
+            case 'b': return new Color(0.58f, 0.44f, 0.29f);
+            case 'W': return new Color(1f, 1f, 0.88f);
+            case 'Y': return new Color(1f, 0.9f, 0.45f);
+            case 'R': return new Color(1f, 0.56f, 0.15f);
+            case 'r': return new Color(0.84f, 0.24f, 0.1f);
+            default: return Color.clear;
+        }
+    }
+
+    public static Result Build()
+    {
+        foreach (var old in new[] { "Assets/Art/Checkpoint_Gem.png", "Assets/Art/Checkpoint_Stone.png" }) AssetDatabase.DeleteAsset(old);
+        var r = new Result
+        {
+            stela = Save("Assets/Art/Checkpoint_Estela.png", Stela, false, false),
+            glyph = Save("Assets/Art/Checkpoint_Glifo.png", Stela, true, false),
+            stelaHeight = Stela.Length / (float)PPU,
+            flames = new Sprite[4],
+        };
+        for (int i = 0; i < 4; i++)
+        {
+            r.flames[i] = Save("Assets/Art/Checkpoint_Fuego" + i + ".png", FlameFrame(i), false, false);
+        }
+        return r;
+    }
+
+    // 4 cuadros: original, espejo, punta desplazada y su espejo
+    static string[] FlameFrame(int i)
+    {
+        var rows = (string[])Flame.Clone();
+        if (i >= 2)
+        {
+            for (int y = 0; y < 3; y++) rows[y] = "." + rows[y].Substring(0, rows[y].Length - 1);
+        }
+        if (i % 2 == 1)
+        {
+            for (int y = 0; y < rows.Length; y++) { var a = rows[y].ToCharArray(); System.Array.Reverse(a); rows[y] = new string(a); }
+        }
+        return rows;
+    }
+
+    static Sprite Save(string path, string[] rows, bool glyphOnly, bool unused)
+    {
+        int h = rows.Length, w = rows[0].Length;
         var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) tex.SetPixel(x, y, fn(x, y, w, h));
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                tex.SetPixel(x, h - 1 - y, C(rows[y][x], glyphOnly));
         File.WriteAllBytes(path, tex.EncodeToPNG());
         Object.DestroyImmediate(tex);
         AssetDatabase.ImportAsset(path);
         var ti = (TextureImporter)AssetImporter.GetAtPath(path);
         ti.textureType = TextureImporterType.Sprite;
         ti.spriteImportMode = SpriteImportMode.Single;
-        ti.spritePixelsPerUnit = 6;
+        ti.spritePixelsPerUnit = PPU;
         ti.filterMode = FilterMode.Point;
         ti.textureCompression = TextureImporterCompression.Uncompressed;
+        var settings = new TextureImporterSettings();
+        ti.ReadTextureSettings(settings);
+        settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+        ti.SetTextureSettings(settings);
         ti.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<Sprite>(path);
-    }
-
-    // Gema en rombo (blanca/gris para teñirla desde el SpriteRenderer)
-    static Color DrawGem(int x, int y, int w, int h)
-    {
-        float cx = (w - 1) / 2f, cy = (h - 1) / 2f;
-        float d = Mathf.Abs(x - cx) / (w / 2f) + Mathf.Abs(y - cy) / (h / 2f);
-        if (d > 1f) return Color.clear;
-        if (d > 0.82f) return new Color(0.35f, 0.35f, 0.35f, 1f);          // borde
-        if (x < cx && y > cy && d < 0.55f) return Color.white;             // brillo
-        return new Color(0.75f, 0.75f, 0.75f, 1f);
-    }
-
-    static Color DrawStone(int x, int y, int w, int h)
-    {
-        bool edge = y == h - 1 || x == 0 || x == w - 1;
-        bool crack = (x == 5 && y > 2) || (x == 11 && y < 5);
-        if (edge) return new Color(0.55f, 0.52f, 0.45f, 1f);
-        if (crack) return new Color(0.25f, 0.24f, 0.22f, 1f);
-        return new Color(0.4f, 0.38f, 0.33f, 1f);
     }
 }

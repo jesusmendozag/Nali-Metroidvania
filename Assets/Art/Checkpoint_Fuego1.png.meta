@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 60ff4dc7a5c739f48b1fc3e63947f907
+guid: 5bc466627ea5a0f42b1507e9fb86232a
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5387065400085570877
-    second: Checkpoint_Gem_0
+      213: 8233049580206631097
+    second: Checkpoint_Fuego1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -49,9 +49,9 @@ TextureImporter:
   spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 1
-  alignment: 0
+  alignment: 7
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 6
+  spritePixelsToUnits: 10
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Checkpoint_Gem_0
+      name: Checkpoint_Fuego1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 12
-        height: 16
+        width: 10
+        height: 14
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3ca1a1e7f8c4d35b0800000000000000
-      internalID: -5387065400085570877
+      spriteID: 9b8256ef8faa14270800000000000000
+      internalID: 8233049580206631097
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Checkpoint_Gem_0: -5387065400085570877
+      Checkpoint_Fuego1_0: 8233049580206631097
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

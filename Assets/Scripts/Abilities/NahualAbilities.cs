@@ -86,7 +86,7 @@ public class NahualAbilities : MonoBehaviour
             if (alphaUnlockAllButQuetzal) for (int i = 1; i < 5; i++) unlocked[i] = true;
         }
         tonalli = maxTonalli;
-        BuildHUD();
+        if (FindAnyObjectByType<GameHUD>() == null) BuildHUD();   // escenas sin HUD unificado
     }
 
     void Update()
@@ -297,16 +297,20 @@ public class NahualAbilities : MonoBehaviour
 
     void RefreshHUD()
     {
+        var hud = GameHUD.Instance;
         if (tonalliFill != null) tonalliFill.fillAmount = tonalli / maxTonalli;
+        if (hud != null) hud.SetTonalli(tonalli / maxTonalli);
         for (int i = 0; i < 5; i++)
         {
-            if (icons[i] == null) continue;
+            if (icons[i] == null && hud == null) continue;
             bool on = unlocked[i];
             if (i == 0 && on && airJumpUsed) on = false;                       // doble salto gastado
             if (i == 2 && Time.time < parryReadyAt) on = false;                // parry en espera
             if (i == 3 && tonalli < healCost) on = false;
             if (i == 4 && tonalli < featherCost) on = false;
-            icons[i].color = unlocked[i] ? (on ? Colors[i] : Color.Lerp(Colors[i], Color.black, 0.65f)) : new Color(0.15f, 0.15f, 0.18f, 0.8f);
+            Color c = unlocked[i] ? (on ? Colors[i] : Color.Lerp(Colors[i], Color.black, 0.65f)) : new Color(0.15f, 0.15f, 0.18f, 0.8f);
+            if (icons[i] != null) icons[i].color = c;
+            if (hud != null) hud.SetIcon(i, c);
         }
     }
 }

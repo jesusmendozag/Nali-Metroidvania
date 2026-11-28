@@ -17,6 +17,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Scenes/Nivel1_Cueva.unity
     guid: d694f86c6a6004340976ca5219fbf5e1
+  - enabled: 1
+    path: Assets/_Scenes/Nivel1_Cenote.unity
+    guid: d0624d85d02daf44daa1f1f4e5e5510e
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

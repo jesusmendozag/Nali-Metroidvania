@@ -16,6 +16,9 @@ public class Gamesession : MonoBehaviour
     bool isAlive = true;
 
     public int Score => totalScore;
+    public Slider HealthSlider => healthSlider;
+    public TMP_Text HealthText => healthText;
+    public TMP_Text ScoreText => scoreText;
     public int CoinsCollected { get; private set; }
     public int TotalCoins { get; private set; }
     public int EnemiesDefeated { get; private set; }

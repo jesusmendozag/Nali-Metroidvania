@@ -81,10 +81,10 @@ public class PauseMenu : MonoBehaviour
         UIFactory.Button("REINICIAR", mainPanel.transform, new Vector2(0, -150), Restart);
         UIFactory.Button("MENU PRINCIPAL", mainPanel.transform, new Vector2(0, -260), GoToMenu);
 
-        controlsPanel = UIFactory.Panel("Controls", root.transform, new Vector2(1000, 900)).gameObject;
-        UIFactory.Text("CONTROLES", controlsPanel.transform, new Vector2(0, 350), 90, UIFactory.Gold);
-        var body = UIFactory.Text(GameSettings.ControlsText, controlsPanel.transform, new Vector2(0, 10), 50, UIFactory.Cream);
-        body.rectTransform.sizeDelta = new Vector2(900, 560);
-        backButton = UIFactory.Button("VOLVER", controlsPanel.transform, new Vector2(0, -360), ShowMain);
+        controlsPanel = UIFactory.Panel("Controls", root.transform, new Vector2(1280, 990)).gameObject;
+        UIFactory.Text("CONTROLES", controlsPanel.transform, new Vector2(0, 420), 90, UIFactory.Gold);
+        var body = UIFactory.Text(GameSettings.ControlsText, controlsPanel.transform, new Vector2(0, 0), 40, UIFactory.Cream);
+        body.rectTransform.sizeDelta = new Vector2(1180, 720);
+        backButton = UIFactory.Button("VOLVER", controlsPanel.transform, new Vector2(0, -430), ShowMain);
     }
 }

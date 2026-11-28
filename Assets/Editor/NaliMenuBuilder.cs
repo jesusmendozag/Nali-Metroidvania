@@ -90,10 +90,10 @@ public static class NaliMenuBuilder
         var creditsBack = MenuButton("VOLVER", credits, new Vector2(0, -400), ui.ShowMain);
 
         // Panel de controles
-        var controls = Panel("ControlsPanel", canvas, new Vector2(1100, 920));
-        Text("Header", controls, new Vector2(0, 360), new Vector2(1000, 120), "CONTROLES", 96, Gold);
-        var body = Text("Body", controls, new Vector2(0, 10), new Vector2(960, 560), "", 52, Cream);
-        var controlsBack = MenuButton("VOLVER", controls, new Vector2(0, -375), ui.ShowMain);
+        var controls = Panel("ControlsPanel", canvas, new Vector2(1280, 990));
+        Text("Header", controls, new Vector2(0, 420), new Vector2(1000, 110), "CONTROLES", 90, Gold);
+        var body = Text("Body", controls, new Vector2(0, 0), new Vector2(1180, 720), "", 40, Cream);
+        var controlsBack = MenuButton("VOLVER", controls, new Vector2(0, -430), ui.ShowMain);
 
         // Panel de opciones
         var options = Panel("OptionsPanel", canvas, new Vector2(1000, 640));

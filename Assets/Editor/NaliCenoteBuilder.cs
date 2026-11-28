@@ -42,11 +42,14 @@ public static class NaliCenoteBuilder
         Fill('#', 61, 47, 64, 56);
         Fill('#', 74, 45, 77, 56);
         Fill('#', 80, 47, 82, 56);
-        // Repisa en el pasillo de las ruinas
-        Fill('#', 94, 45, 99, 49);
+        // Ruinas: escalones hacia un segundo secreto en el techo (solo con doble salto)
+        Fill('#', 92, 46, 95, 49);
+        Fill('#', 96, 42, 99, 49);
+        Fill('.', 86, 30, 100, 34);          // cámara secreta superior
+        Fill('.', 98, 35, 99, 35);           // hueco de entrada en el techo
         // Pozo hacia la superficie
         Fill('.', 112, 14, 125, 49);
-        foreach (var l in Ledges) { int c = l.left ? 112 : 122; Fill('#', c, l.row, c + 3, l.row); }
+        foreach (var l in Ledges) { int c = l.left ? 112 : 121; Fill('#', c, l.row, c + 4, l.row); }
     }
 
     [MenuItem("Nali/9 Construir nivel 1 combinado (Cenote)")]
@@ -99,27 +102,50 @@ public static class NaliCenoteBuilder
         var enemies = Object.FindObjectsByType<EnemyMovement>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID);
         var hongos = enemies.Where(e => e.name.Contains("Hongo")).ToList();
         var skels = enemies.Where(e => e.name.Contains("Esquelet")).ToList();
-        PlaceEnemy(hongos, 0, -8f, -20f); PlaceEnemy(hongos, 1, X(75.5f), -18f); PlaceEnemy(hongos, 2, 30f, -20f); PlaceEnemy(hongos, 3, 90f, 12f);
-        PlaceEnemy(skels, 0, 42f, -20f); PlaceEnemy(skels, 1, 105f, 12f);
+        // (x, alturaDeBusqueda): primer combate, cenote, ruinas y pueblo
+        var hongoSpots = new[] { (-7f, -20f), (X(75.5f), -18f), (27f, -20f), (30.5f, -20f), (78f, 12f), (95f, 12f), (116f, 12f) };
+        var skelSpots = new[] { (40f, -20f), (49f, -20f), (106f, 12f) };
+        Grow(hongos, hongoSpots.Length); Grow(skels, skelSpots.Length);
+        for (int i = 0; i < hongoSpots.Length; i++) PlaceEnemy(hongos, i, hongoSpots[i].Item1, hongoSpots[i].Item2);
+        for (int i = 0; i < skelSpots.Length; i++) PlaceEnemy(skels, i, skelSpots[i].Item1, skelSpots[i].Item2);
 
         // --- monedas (las mismas, recolocadas) ---
         var spots = new List<Vector2>
         {
-            new Vector2(-56, -26.5f), new Vector2(-55, -25.5f), new Vector2(-54, -26.5f),     // cámara secreta
-            new Vector2(-50, -26.5f), new Vector2(-46, -26.5f), new Vector2(-31.5f, -21f),
-            new Vector2(-16.5f, -19.5f),                                                      // sobre el muro
-            new Vector2(2.5f, -23.5f), new Vector2(4f, -23.5f), new Vector2(9.5f, -21.5f),   // cenote
-            new Vector2(15.5f, -21.5f), new Vector2(17f, -21.5f), new Vector2(21.5f, -23.5f),
-            new Vector2(30, -26.5f), new Vector2(34, -26.5f), new Vector2(38, -26.5f), new Vector2(37, -21.5f),
+            new Vector2(-56, -26.5f), new Vector2(-55, -25f), new Vector2(-54, -26.5f), new Vector2(-55, -23.5f),   // secreto 1
+            new Vector2(-34.5f, -25.5f), new Vector2(-33, -24.5f), new Vector2(-31.5f, -22f),                       // subiendo al estrado
+            new Vector2(-19f, -21f), new Vector2(-17f, -18.5f), new Vector2(-15f, -21f),                            // arco del doble salto
+            new Vector2(-7f, -26.5f),
+            new Vector2(-1f, -24f), new Vector2(2.5f, -23.5f), new Vector2(4f, -23.5f),                             // cenote
+            new Vector2(8f, -21.5f), new Vector2(11f, -21.5f), new Vector2(15.5f, -21.5f), new Vector2(17f, -21.5f), new Vector2(21.5f, -23.5f),
+            new Vector2(30, -26.5f), new Vector2(34.5f, -22.5f), new Vector2(37.5f, -18.5f),                        // escalones de las ruinas
+            new Vector2(28f, -11.5f), new Vector2(30f, -11.5f), new Vector2(32f, -11.5f), new Vector2(34f, -11.5f), new Vector2(36f, -11.5f), // secreto 2
+            new Vector2(45f, -26.5f),
+            new Vector2(70f, 9.5f), new Vector2(74f, 10.5f), new Vector2(86f, 9.5f), new Vector2(101f, 9.5f), new Vector2(111f, 10.5f), new Vector2(125f, 9.5f), // pueblo
         };
-        for (int i = 1; i <= 4; i++) { var l = Ledges[i]; spots.Add(new Vector2(X(l.left ? 113.5f : 123.5f), Y0 - l.row + 2.5f)); }
-        var coins = Object.FindObjectsByType<PickUp>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID);
-        for (int i = 0; i < coins.Length; i++)
+        for (int i = 0; i < Ledges.Length; i++) { var l = Ledges[i]; spots.Add(new Vector2(X(l.left ? 114f : 123f), Y0 - l.row + 2.5f)); }
+        var coins = Object.FindObjectsByType<PickUp>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID).ToList();
+        while (coins.Count < spots.Count)
         {
-            var p = i < spots.Count ? spots[i] : new Vector2(80f + i * 2f, 9.5f);   // sobrantes: camino del pueblo
-            coins[i].transform.position = p;
+            var c = Object.Instantiate(coins[0].gameObject, coins[0].transform.parent);
+            c.name = "Coin";
+            coins.Add(c.GetComponent<PickUp>());
+        }
+        for (int i = 0; i < coins.Count; i++)
+        {
+            coins[i].transform.position = spots[i % spots.Count];
             if (coins[i].GetComponent<CoinFX>() == null) coins[i].gameObject.AddComponent<CoinFX>();
         }
+
+        // Rocas decorativas del tileset original sobre el suelo (sin colisión)
+        var rockTile = AssetDatabase.LoadAssetAtPath<TileBase>("Assets/Tiles/Props-Rocks_26.asset");
+        var deco = TM("Tilemap_wall_cenote_v2");
+        if (rockTile != null)
+            foreach (float rx in new[] { -50f, -44f, -22f, -12f, 26f, 44f, 72f, 90f, 120f })
+            {
+                var f = Floor(rx, rx > 60f ? 12f : -20f);
+                deco.SetTile(deco.WorldToCell(f + Vector2.up * 0.5f), rockTile);
+            }
 
         // --- checkpoints, pistas, salida, agua mortal ---
         var cps = Object.FindObjectsByType<Checkpoint>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID);
@@ -219,6 +245,18 @@ public static class NaliCenoteBuilder
     {
         var hit = Physics2D.Raycast(new Vector2(x, yFrom), Vector2.down, 40f, LayerMask.GetMask("Ground"));
         return hit.collider != null ? hit.point : new Vector2(x, yFrom);
+    }
+
+    // Duplica el primer enemigo de la lista hasta tener n (mismo sprite y comportamiento)
+    static void Grow(List<EnemyMovement> list, int n)
+    {
+        if (list.Count == 0) return;
+        while (list.Count < n)
+        {
+            var e = Object.Instantiate(list[0].gameObject, list[0].transform.parent);
+            e.name = list[0].name;
+            list.Add(e.GetComponent<EnemyMovement>());
+        }
     }
 
     static void PlaceEnemy(List<EnemyMovement> list, int i, float x, float yFrom)

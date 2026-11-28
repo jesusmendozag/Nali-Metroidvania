@@ -12,9 +12,11 @@ public class MainMenuUI : MonoBehaviour
     [SerializeField] GameObject mainPanel;
     [SerializeField] GameObject controlsPanel;
     [SerializeField] GameObject optionsPanel;
+    [SerializeField] GameObject creditsPanel;
     [SerializeField] Selectable mainFirst;
     [SerializeField] Selectable controlsFirst;
     [SerializeField] Selectable optionsFirst;
+    [SerializeField] Selectable creditsFirst;
     [SerializeField] TMP_Text controlsText;
     [SerializeField] Slider volumeSlider;
     [SerializeField] Toggle fullscreenToggle;
@@ -54,13 +56,15 @@ public class MainMenuUI : MonoBehaviour
         }
     }
 
-    Selectable CurrentFirst() => controlsPanel.activeSelf ? controlsFirst : optionsPanel.activeSelf ? optionsFirst : mainFirst;
+    Selectable CurrentFirst() => controlsPanel.activeSelf ? controlsFirst : optionsPanel.activeSelf ? optionsFirst
+                                 : creditsPanel != null && creditsPanel.activeSelf ? creditsFirst : mainFirst;
 
     public void Play()
     {
         if (starting) { return; }
         starting = true;
         Checkpoint.Clear();
+        MusicManager.FadeOutAll(1f);
         int index = SceneUtility.GetBuildIndexByScenePath(firstLevelPath);
         if (index < 0) { index = 2; }
         if (TransicionEscenasUI.instancia != null) { TransicionEscenasUI.instancia.DisolverSalida(index); }
@@ -70,6 +74,7 @@ public class MainMenuUI : MonoBehaviour
     public void ShowMain() { Show(mainPanel, mainFirst); }
     public void ShowControls() { Show(controlsPanel, controlsFirst); }
     public void ShowOptions() { Show(optionsPanel, optionsFirst); }
+    public void ShowCredits() { Show(creditsPanel, creditsFirst); }
 
     public void Quit()
     {
@@ -84,6 +89,7 @@ public class MainMenuUI : MonoBehaviour
         mainPanel.SetActive(panel == mainPanel);
         controlsPanel.SetActive(panel == controlsPanel);
         optionsPanel.SetActive(panel == optionsPanel);
+        if (creditsPanel != null) { creditsPanel.SetActive(panel == creditsPanel); }
         var rt = (RectTransform)panel.transform;
         rt.localScale = Vector3.one * 0.92f;
         LeanTween.cancel(panel);

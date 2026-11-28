@@ -84,9 +84,41 @@ public static class NaliLevelBuilder
         var main = Camera.main;
         if (main != null && main.GetComponent<AmbientMotes>() == null) main.gameObject.AddComponent<AmbientMotes>();
 
+        // --- Música por zonas + ambiente de cueva ---
+        var oldMusic = GameObject.Find("MusicBackground");
+        if (oldMusic != null) oldMusic.SetActive(false);
+        var audio = new Group(root, "Musica");
+        audio.t.gameObject.AddComponent<MusicManager>();   // sin pista inicial: la deciden las zonas
+        var cave = NaliAudio.Clip(NaliAudio.CaveAmbient);
+        MusicZoneAt("Zona_CuevaInicio", new Rect(-62f, -34f, 89f, 36f), NaliAudio.Clip(NaliAudio.GreatPyramids), cave, audio.t);   // hasta el 1er checkpoint (x=28)
+        MusicZoneAt("Zona_Cenote", new Rect(27f, -34f, 125f, 39f), NaliAudio.Clip(NaliAudio.FaceToFace), cave, audio.t);
+        MusicZoneAt("Zona_Selva", new Rect(-62f, 6f, 214f, 40f), NaliAudio.Clip(NaliAudio.LonelyJungle), null, audio.t);      // fuera de la cueva
+        var victory = NaliAudio.Clip(NaliAudio.Victory);
+        foreach (var goal in Object.FindObjectsByType<ZonaSalida>(FindObjectsSortMode.None))
+        {
+            var gso = new SerializedObject(goal);
+            gso.FindProperty("victoryJingle").objectReferenceValue = victory;
+            gso.ApplyModifiedProperties();
+        }
+
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         Debug.Log("[Nali] Nivel 1 mejorado.");
+    }
+
+    static void MusicZoneAt(string name, Rect area, AudioClip music, AudioClip ambient, UnityEngine.Transform parent)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent);
+        go.transform.position = area.center;
+        var box = go.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = area.size;
+        var zone = go.AddComponent<MusicZone>();
+        var so = new SerializedObject(zone);
+        so.FindProperty("music").objectReferenceValue = music;
+        so.FindProperty("ambient").objectReferenceValue = ambient;
+        so.ApplyModifiedProperties();
     }
 
     // Grupo simple para ordenar la jerarquía

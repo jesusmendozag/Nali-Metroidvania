@@ -7,6 +7,7 @@ using UnityEngine.UI;
 public class ZonaSalida : MonoBehaviour
 {
     public string nombreEscenaMenu = "Menu";
+    [SerializeField] AudioClip victoryJingle;
     static bool completed;
 
     void Awake() { completed = false; }
@@ -20,6 +21,7 @@ public class ZonaSalida : MonoBehaviour
         if (player != null) { player.Freeze(); }
         Checkpoint.Clear();
         PauseMenu.Blocked = true;
+        MusicManager.Jingle(victoryJingle);
         GameFX.Sparks(collision.transform.position + Vector3.up, UIFactory.Gold, 30);
         ShowResults();
     }

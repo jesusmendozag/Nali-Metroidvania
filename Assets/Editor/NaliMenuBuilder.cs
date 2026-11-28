@@ -33,7 +33,7 @@ public static class NaliMenuBuilder
         var canvas = canvasGO.transform;
         canvasGO.GetComponent<CanvasScaler>().matchWidthOrHeight = 0.5f;
 
-        foreach (var n in new[] { "StartButton", "ExitButton", "personaje", "Shade", "Fireflies", "Title", "MainPanel", "ControlsPanel", "OptionsPanel", "Character", "Footer" })
+        foreach (var n in new[] { "StartButton", "ExitButton", "personaje", "Shade", "Fireflies", "Title", "MainPanel", "ControlsPanel", "OptionsPanel", "CreditsPanel", "Character", "Footer" })
         {
             var old = canvas.Find(n);
             if (old != null) Object.DestroyImmediate(old.gameObject);
@@ -73,13 +73,21 @@ public static class NaliMenuBuilder
         Text("Subtitle", title, new Vector2(0, -170), new Vector2(900, 70), "EL SECRETO DEL CENOTE", 52, Jade);
 
         // Panel principal
-        var main = Rect("MainPanel", canvas, new Vector2(-430, -230), new Vector2(560, 440));
+        var main = Rect("MainPanel", canvas, new Vector2(-430, -245), new Vector2(560, 470));
         var ui = canvasGO.GetComponent<MainMenuUI>();
         if (ui == null) ui = canvasGO.AddComponent<MainMenuUI>();
-        var play = MenuButton("JUGAR", main, new Vector2(0, 150), ui.Play);
-        MenuButton("CONTROLES", main, new Vector2(0, 50), ui.ShowControls);
-        MenuButton("OPCIONES", main, new Vector2(0, -50), ui.ShowOptions);
-        MenuButton("SALIR", main, new Vector2(0, -150), ui.Quit);
+        var play = MenuButton("JUGAR", main, new Vector2(0, 180), ui.Play);
+        MenuButton("CONTROLES", main, new Vector2(0, 90), ui.ShowControls);
+        MenuButton("OPCIONES", main, new Vector2(0, 0), ui.ShowOptions);
+        MenuButton("CREDITOS", main, new Vector2(0, -90), ui.ShowCredits);
+        MenuButton("SALIR", main, new Vector2(0, -180), ui.Quit);
+
+        // Panel de créditos / agradecimientos
+        var credits = Panel("CreditsPanel", canvas, new Vector2(1300, 960));
+        Text("Header", credits, new Vector2(0, 385), new Vector2(1200, 110), "CREDITOS", 96, Gold);
+        var creditsBody = Text("Body", credits, new Vector2(0, 0), new Vector2(1220, 680), CreditsText, 50, Cream);
+        creditsBody.textWrappingMode = TextWrappingModes.Normal;
+        var creditsBack = MenuButton("VOLVER", credits, new Vector2(0, -400), ui.ShowMain);
 
         // Panel de controles
         var controls = Panel("ControlsPanel", canvas, new Vector2(1100, 920));
@@ -134,7 +142,10 @@ public static class NaliMenuBuilder
         so.FindProperty("controlsText").objectReferenceValue = body;
         so.FindProperty("volumeSlider").objectReferenceValue = slider;
         so.FindProperty("fullscreenToggle").objectReferenceValue = toggle;
+        so.FindProperty("creditsPanel").objectReferenceValue = credits.gameObject;
+        so.FindProperty("creditsFirst").objectReferenceValue = creditsBack;
         so.ApplyModifiedProperties();
+        credits.gameObject.SetActive(false);
         controls.gameObject.SetActive(false);
         options.gameObject.SetActive(false);
 
@@ -143,17 +154,32 @@ public static class NaliMenuBuilder
         flies.SetSiblingIndex(bg.Length + 1);
         footer.transform.SetAsLastSibling();
 
-        // Música de ambiente del menú
-        var music = GameObject.Find("MenuMusic");
-        if (music == null) music = new GameObject("MenuMusic", typeof(AudioSource));
-        var src = music.GetComponent<AudioSource>();
-        src.clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/Sonido ambiente cueva para relajarse.mp3");
-        src.loop = true; src.playOnAwake = true; src.volume = 0.5f;
+        // Música del menú (Main Menu de Prime Game Sound) con fundido
+        var oldMusic = GameObject.Find("MenuMusic");
+        if (oldMusic != null) Object.DestroyImmediate(oldMusic);
+        var mm = new GameObject("MenuMusic").AddComponent<MusicManager>();
+        var mso = new SerializedObject(mm);
+        mso.FindProperty("startMusic").objectReferenceValue = NaliAudio.Clip(NaliAudio.MainMenu);
+        mso.FindProperty("musicVolume").floatValue = 0.55f;
+        mso.ApplyModifiedProperties();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
         Debug.Log("[Nali] Menu principal construido.");
     }
+
+    const string CreditsText =
+        "<color=#F5C95A>MUSICA</color>\n" +
+        "<size=80%>Mayan Themed Music Pack  -  <color=#9FD8C8>Prime Game Sound</color>\n" +
+        "<size=70%>primegamesound.itch.io  /  primegamesound.com</size>\n\n" +
+        "Great Pyramids  -  Face to Face  -  Life in Forest\n" +
+        "<color=#9FD8C8>Alexandr Zhelanov</color>\n" +
+        "<size=70%>\"Forgotten music of Aztecs\"  -  OpenGameArt.org  -  CC-BY 3.0</size>\n\n" +
+        "Ritual Traps\n" +
+        "<size=70%>OpenGameArt.org  -  Licencia CC-BY 4.0</size></size>\n\n" +
+        "<color=#F5C95A>GRACIAS</color>\n" +
+        "<size=75%>A los creadores que comparten su musica gratuitamente.\n" +
+        "Nali es un proyecto escolar sin fines de lucro.</size>";
 
     static TMP_FontAsset GetFont()
     {

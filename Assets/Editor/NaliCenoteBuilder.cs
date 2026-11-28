@@ -72,6 +72,7 @@ public static class NaliCenoteBuilder
         var ground = TM("Tilemap_Cenote_V2"); var fore = TM("RuleTIleForeground"); var water = TM("Tilemap_water_cenote_v2");
         ground.ClearAllTiles(); fore.ClearAllTiles(); water.ClearAllTiles();
         var breakGO = Object.Instantiate(fore.gameObject, grid); breakGO.name = "Rompibles";
+        breakGO.SetActive(true);   // el tilemap original estaba desactivado
         var breakable = breakGO.GetComponent<Tilemap>(); breakable.ClearAllTiles();
         breakGO.AddComponent<BreakableTilemap>();
         for (int c = 0; c < W; c++)
@@ -133,7 +134,7 @@ public static class NaliCenoteBuilder
         }
         for (int i = 0; i < coins.Count; i++)
         {
-            coins[i].transform.position = spots[i % spots.Count];
+            coins[i].transform.position = FreeSpot(spots[i % spots.Count], ground, breakable);
             if (coins[i].GetComponent<CoinFX>() == null) coins[i].gameObject.AddComponent<CoinFX>();
         }
 
@@ -151,19 +152,20 @@ public static class NaliCenoteBuilder
         var cps = Object.FindObjectsByType<Checkpoint>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID);
         if (cps.Length > 0) cps[0].transform.position = Floor(-11f, -20f);
         if (cps.Length > 1) cps[1].transform.position = Floor(46f, -20f);
-        var hints = GameObject.Find("_NivelMejoras/Pistas");
-        string[] texts = { "A / D  MOVERTE\nESPACIO  SALTAR", "SUBE A LA RELIQUIA", "ESPACIO EN EL AIRE\nDOBLE SALTO", "CUIDADO CON EL AGUA", "SUBE AL PUEBLO" };
-        Vector2[] hintPos = { new Vector2(-49, -23), new Vector2(-33, -20), new Vector2(-22, -19), new Vector2(-1, -20), new Vector2(57, -22) };
-        if (hints != null)
-            for (int i = 0; i < hints.transform.childCount && i < texts.Length; i++)
-            {
-                var h = hints.transform.GetChild(i);
-                h.position = hintPos[i];
-                h.GetComponent<TMP_Text>().text = texts[i];
-            }
-        var secretHint = Object.Instantiate(hints.transform.GetChild(0).gameObject, hints.transform);
-        secretHint.transform.position = new Vector2(-55f, -22f);
-        secretHint.GetComponent<TMP_Text>().text = "MANTEN J\nATAQUE FUERTE";
+        // Pistas nuevas para este recorrido (las antiguas no coincidían con el nivel)
+        var hints = GameObject.Find("_NivelMejoras/Pistas").transform;
+        for (int i = hints.childCount - 1; i >= 0; i--) Object.DestroyImmediate(hints.GetChild(i).gameObject);
+        var hintList = new (string text, Vector2 pos)[]
+        {
+            ("A / D  MOVERTE\nESPACIO  SALTAR", new Vector2(-43f, -22.5f)),
+            ("MANTEN J  Y SUELTA\nPARA ROMPER EL MURO", new Vector2(-49.5f, -20.5f)),
+            ("SUBE A LA RELIQUIA", new Vector2(-32f, -19.5f)),
+            ("ESPACIO EN EL AIRE\nDOBLE SALTO", new Vector2(-21f, -17.5f)),
+            ("CUIDADO CON EL AGUA", new Vector2(-1f, -18.5f)),
+            ("SUBE AL PUEBLO", new Vector2(58.5f, -23f)),
+            ("EL PUEBLO", new Vector2(72f, 14f)),
+        };
+        foreach (var h in hintList) NaliLevelBuilder.Hint(h.text, FreeSpot(h.pos, ground, breakable), hints);
 
         var exits = Object.FindObjectsByType<ZonaSalida>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID);
         for (int i = 0; i < exits.Length; i++) exits[i].transform.position = new Vector2(i == 0 ? 136f : 124f, 11f);
@@ -191,10 +193,8 @@ public static class NaliCenoteBuilder
         }
 
         // --- decoración de la cueva adaptada al nuevo recorrido ---
-        foreach (var t in All("background4b_1")) { }
-        var rocks = All("background4b_1").ToList();
-        if (rocks.Count > 0) rocks[0].position = new Vector2(2f, -27.5f);
-        if (rocks.Count > 1) rocks[1].position = new Vector2(19f, -27.5f);
+        // Las rocas que rodeaban el agua original no encajan en el nuevo cenote: se desactivan (no se borran)
+        foreach (var t in All("background4b_1")) t.gameObject.SetActive(false);
         var mask = GameObject.Find("CaveMask");
         if (mask != null) { mask.transform.position = new Vector2(3f, -21f); mask.transform.localScale = new Vector3(128f, 60f, 1f); }
         foreach (var n in new[] { "BG_Far", "BG_Mid", "BG_Near" })
@@ -245,6 +245,18 @@ public static class NaliCenoteBuilder
     {
         var hit = Physics2D.Raycast(new Vector2(x, yFrom), Vector2.down, 40f, LayerMask.GetMask("Ground"));
         return hit.collider != null ? hit.point : new Vector2(x, yFrom);
+    }
+
+    // Sube el punto hasta que no esté dentro de un bloque (ni el de arriba ni los laterales)
+    static Vector2 FreeSpot(Vector2 p, Tilemap ground, Tilemap breakable)
+    {
+        bool Blocked(Vector2 q)
+        {
+            var c = ground.WorldToCell(q);
+            return ground.HasTile(c) || breakable.HasTile(c);
+        }
+        for (int i = 0; i < 20 && (Blocked(p) || Blocked(p + Vector2.left * 0.4f) || Blocked(p + Vector2.right * 0.4f)); i++) p.y += 1f;
+        return p;
     }
 
     // Duplica el primer enemigo de la lista hasta tener n (mismo sprite y comportamiento)

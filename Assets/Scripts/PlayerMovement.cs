@@ -148,7 +148,7 @@ public class PlayerMovement : MonoBehaviour
 
     void OnJump(InputValue value)
     {
-        if (value.isPressed) { lastJumpPressedTime = Time.time; }
+        if (value.isPressed && !PauseMenu.IsPaused) { lastJumpPressedTime = Time.time; }
     }
 
     void TryConsumeJump()
@@ -179,7 +179,7 @@ public class PlayerMovement : MonoBehaviour
 
     void OnAttack(InputValue value)
     {
-        if (!isAlive || isAttacking || isHurt) { return; }
+        if (!isAlive || isAttacking || isHurt || PauseMenu.IsPaused) { return; }
         if (value.isPressed)
         {
             StartCoroutine(AttackProcess());

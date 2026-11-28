@@ -68,6 +68,24 @@ public class PlayerMovement : MonoBehaviour
     int facing = 1;
     Vector2 squash = Vector2.one;
     public bool abilityOcelote = false;
+    NahualAbilities abilities;
+
+    // API para habilidades y escenas
+    public bool IsGrounded => isGrounded;
+    public bool CanAct => isAlive && !isHurt && !frozen;
+    public int Facing => facing;
+    public Transform AttackPoint => attackPoint;
+    public void PlayAttack() { myAnimator.SetTrigger(PLAYER_ATTACK); }
+
+    // Quita o devuelve el control (escenas animadas, curación)
+    public void SetControl(bool on)
+    {
+        frozen = !on;
+        isInvulnerable = !on;
+        if (!on) { moveInput = Vector2.zero; myRB.linearVelocity = new Vector2(0f, myRB.linearVelocityY); }
+        var playerInput = GetComponent<PlayerInput>();
+        if (playerInput != null) { playerInput.enabled = on; }
+    }
 
     void Start()
     {
@@ -81,6 +99,7 @@ public class PlayerMovement : MonoBehaviour
         var playerInput = GetComponent<PlayerInput>();
         if (playerInput != null) { jumpAction = playerInput.actions["Jump"]; }
         facing = transform.localScale.x < 0 ? -1 : 1;
+        abilities = GetComponent<NahualAbilities>();
 
         // Reaparecer en el último punto de control
         if (Checkpoint.TryGet(out Vector3 spawn))
@@ -168,7 +187,18 @@ public class PlayerMovement : MonoBehaviour
 
     void OnJump(InputValue value)
     {
-        if (value.isPressed && !PauseMenu.IsPaused) { lastJumpPressedTime = Time.time; }
+        if (!value.isPressed || PauseMenu.IsPaused || frozen || !isAlive || isHurt) { return; }
+        bool canGroundJump = Time.time - lastGroundedTime <= coyoteTime;
+        // Doble salto del Quetzal: solo en el aire
+        if (!canGroundJump && !isGrounded && abilities != null && abilities.TryAirJump())
+        {
+            myRB.linearVelocity = new Vector2(myRB.linearVelocityX, jumpSpeed * 0.95f);
+            isJumping = true;
+            squash = new Vector2(0.75f, 1.25f);
+            myAnimator.Play("Rise", 0, 0f);
+            return;
+        }
+        lastJumpPressedTime = Time.time;
     }
 
     void TryConsumeJump()
@@ -199,7 +229,7 @@ public class PlayerMovement : MonoBehaviour
 
     void OnAttack(InputValue value)
     {
-        if (!isAlive || isAttacking || isHurt || PauseMenu.IsPaused) { return; }
+        if (!isAlive || isAttacking || isHurt || frozen || PauseMenu.IsPaused || !NahualAbilities.HasWeapon) { return; }
         if (value.isPressed)
         {
             StartCoroutine(AttackProcess());
@@ -223,6 +253,7 @@ public class PlayerMovement : MonoBehaviour
                 var enemy = hit.GetComponentInParent<EnemyMovement>();
                 if (enemy == null || enemy.IsDead || !already.Add(enemy)) { continue; }
                 enemy.TakeHit(attackDamage, transform.position);
+                if (abilities != null) { abilities.OnEnemyHit(); }
                 hitSomething = true;
             }
             if (hitSomething) { GameFX.HitStop(0.06f); GameFX.Shake(0.4f); }
@@ -235,6 +266,7 @@ public class PlayerMovement : MonoBehaviour
     public void TakeDamage(int amount, Vector2 sourcePosition)
     {
         if (!isAlive || isInvulnerable) { return; }
+        if (abilities != null && abilities.TryParry(sourcePosition)) { return; }   // Armadillo
 
         FindAnyObjectByType<Gamesession>().RemoveHealth(amount);
         GameFX.Shake(0.8f);

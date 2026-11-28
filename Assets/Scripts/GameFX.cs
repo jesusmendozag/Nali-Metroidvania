@@ -107,6 +107,17 @@ public class GameFX : MonoBehaviour
         I.embers.Emit(p, 1);
     }
 
+    // Partícula brillante sin gravedad (estelas, auras de nahuales)
+    public static void Glow(Vector2 pos, Color color, Vector2 velocity, float size, float life)
+    {
+        var p = new ParticleSystem.EmitParams
+        {
+            position = pos, velocity = velocity, startColor = color,
+            startSize = size, startLifetime = life, applyShapeToPosition = false
+        };
+        I.embers.Emit(p, 1);
+    }
+
     public static void Shake(float force = 0.5f)
     {
         I.impulse.GenerateImpulseWithForce(force);

@@ -106,7 +106,7 @@ public static class NaliLevelBuilder
         Debug.Log("[Nali] Nivel 1 mejorado.");
     }
 
-    static void MusicZoneAt(string name, Rect area, AudioClip music, AudioClip ambient, UnityEngine.Transform parent)
+    public static void MusicZoneAt(string name, Rect area, AudioClip music, AudioClip ambient, UnityEngine.Transform parent)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent);
@@ -133,6 +133,7 @@ public static class NaliLevelBuilder
     {
         // El collider del tilemap es de contornos: el raycast detecta el borde superior del suelo.
         surface = new Vector2(x, yFrom);
+        if (groundMask == 0) groundMask = LayerMask.GetMask("Ground");
         var hit = Physics2D.Raycast(surface, Vector2.down, maxDown, groundMask);
         if (hit.collider == null || hit.distance < 0.01f) return false;
         surface = hit.point;
@@ -163,7 +164,7 @@ public static class NaliLevelBuilder
         return sr;
     }
 
-    static void MakeCheckpoint(float x, float yFrom, CheckpointArt.Result art, UnityEngine.Transform parent)
+    public static void MakeCheckpoint(float x, float yFrom, CheckpointArt.Result art, UnityEngine.Transform parent)
     {
         if (!Ground(x, yFrom, 10f, out Vector2 s)) { Debug.LogWarning("[Nali] Sin suelo para checkpoint en x=" + x); return; }
         var go = new GameObject("Checkpoint");
@@ -192,7 +193,7 @@ public static class NaliLevelBuilder
         so.ApplyModifiedProperties();
     }
 
-    static TextMeshPro Hint(string text, Vector2 pos, UnityEngine.Transform parent)
+    public static TextMeshPro Hint(string text, Vector2 pos, UnityEngine.Transform parent)
     {
         var go = new GameObject("Hint");
         go.transform.SetParent(parent);

@@ -133,6 +133,7 @@ public static class NaliMenuBuilder
         aso.ApplyModifiedProperties();
 
         var so = new SerializedObject(ui);
+        so.FindProperty("firstLevelPath").stringValue = NaliLevel1Builder.DST;
         so.FindProperty("mainPanel").objectReferenceValue = main.gameObject;
         so.FindProperty("controlsPanel").objectReferenceValue = controls.gameObject;
         so.FindProperty("optionsPanel").objectReferenceValue = options.gameObject;

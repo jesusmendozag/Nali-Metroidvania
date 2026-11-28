@@ -8,7 +8,7 @@ using TMPro;
 // Menú principal: paneles Principal / Controles / Opciones, navegación con teclado o mando.
 public class MainMenuUI : MonoBehaviour
 {
-    [SerializeField] string firstLevelPath = "Assets/_Scenes/Game_CenoteV2.unity";
+    [SerializeField] string firstLevelPath = "Assets/_Scenes/Nivel1_Cueva.unity";
     [SerializeField] GameObject mainPanel;
     [SerializeField] GameObject controlsPanel;
     [SerializeField] GameObject optionsPanel;
@@ -64,6 +64,8 @@ public class MainMenuUI : MonoBehaviour
         if (starting) { return; }
         starting = true;
         Checkpoint.Clear();
+        NahualAbilities.ResetProgress();
+        Relic.ResetProgress();
         MusicManager.FadeOutAll(1f);
         int index = SceneUtility.GetBuildIndexByScenePath(firstLevelPath);
         if (index < 0) { index = 2; }

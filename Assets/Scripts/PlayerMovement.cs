@@ -6,41 +6,52 @@ public class PlayerMovement : MonoBehaviour
 {
     [Header("Movimiento")]
     [SerializeField] float runSpeed = 15f;
-    [SerializeField] float jumpSpeed = 5f;
-    [SerializeField] float deathKick = 5f;
-    [SerializeField] float deathJump = 5f;
+    [SerializeField] float acceleration = 140f;
+    [SerializeField] float deceleration = 180f;
+    [SerializeField] float airControl = 0.75f;
+
+    [Header("Salto")]
+    [SerializeField] float jumpSpeed = 30f;
+    [SerializeField] float coyoteTime = 0.1f;
+    [SerializeField] float jumpBuffer = 0.12f;
+    [SerializeField] float jumpCutMultiplier = 0.5f;
+    [SerializeField] float fallGravityMultiplier = 1.6f;
+    [SerializeField] float maxFallSpeed = 45f;
+    [SerializeField] float stompBounce = 22f;
+
+    [Header("Muerte")]
+    [SerializeField] float deathKick = 20f;
     [SerializeField] float loadDelay = 2f;
 
     [Header("Ataque")]
-    [SerializeField] Transform attackPoint;          
-    [SerializeField] float attackRadius = 0.8f;
+    [SerializeField] Transform attackPoint;
+    [SerializeField] float attackRadius = 0.9f;
     [SerializeField] LayerMask enemyLayer;
-    [SerializeField] float attackHitDelay = 0.15f;   
-    [SerializeField] float attackDuration = 0.4f;    
-    [SerializeField] float attackMoveMultiplier = 0.3f; 
+    [SerializeField] int attackDamage = 1;
+    [SerializeField] float attackHitDelay = 0.12f;
+    [SerializeField] float attackDuration = 0.35f;
+    [SerializeField] float attackMoveMultiplier = 0.3f;
 
     [Header("Daño")]
-    [SerializeField] int contactDamage = 10;
-    [SerializeField] float hurtDuration = 0.3f;      
+    [SerializeField] float hurtDuration = 0.3f;
     [SerializeField] float invulnerabilityTime = 1f;
-    [SerializeField] Vector2 knockback = new Vector2(6f, 4f);
+    [SerializeField] Vector2 knockback = new Vector2(10f, 14f);
 
     //Cache
     Rigidbody2D myRB;
-    PolygonCollider2D myBodyCollider;
-    BoxCollider2D myFeet;
+    Collider2D myBodyCollider;
     Animator myAnimator;
-
-    //Strings
-    private string GROUND_GROUND = "Ground";
-    private string ENEMY_TAG = "Enemy";
+    SpriteRenderer mySprite;
+    InputAction jumpAction;
+    int groundMask;
 
     //Animator parameters
-    private string PLAYER_JUMPING = "Jumping";
-    private string PLAYER_RUNNING = "Running";
-    private string PLAYER_DYING = "Dying";
-    private string PLAYER_ATTACK = "Attack";   
-    private string PLAYER_HURT = "Hurt";       
+    static readonly int PLAYER_JUMPING = Animator.StringToHash("Jumping");
+    static readonly int PLAYER_RUNNING = Animator.StringToHash("Running");
+    static readonly int PLAYER_VELY = Animator.StringToHash("VelY");
+    static readonly int PLAYER_DYING = Animator.StringToHash("Dying");
+    static readonly int PLAYER_ATTACK = Animator.StringToHash("Attack");
+    static readonly int PLAYER_HURT = Animator.StringToHash("Hurt");
 
     //Checkers
     Vector2 moveInput;
@@ -48,22 +59,50 @@ public class PlayerMovement : MonoBehaviour
     bool isAttacking;
     bool isHurt;
     bool isInvulnerable;
+    bool isGrounded;
+    bool isJumping;
+    float lastGroundedTime = -10f;
+    float lastJumpPressedTime = -10f;
+    float stompGraceUntil;
+    float lastAirVelY;
+    int facing = 1;
+    Vector2 squash = Vector2.one;
     public bool abilityOcelote = false;
 
     void Start()
     {
         myRB = GetComponent<Rigidbody2D>();
-        myBodyCollider = GetComponent<PolygonCollider2D>();
-        myFeet = GetComponent<BoxCollider2D>();
+        myBodyCollider = GetComponent<CapsuleCollider2D>();
+        if (myBodyCollider == null) { myBodyCollider = GetComponent<Collider2D>(); }
         myAnimator = GetComponent<Animator>();
+        mySprite = GetComponent<SpriteRenderer>();
+        groundMask = LayerMask.GetMask("Ground");
+        if (enemyLayer.value == 0) { enemyLayer = LayerMask.GetMask("Enemy"); }
+        var playerInput = GetComponent<PlayerInput>();
+        if (playerInput != null) { jumpAction = playerInput.actions["Jump"]; }
+        facing = transform.localScale.x < 0 ? -1 : 1;
     }
 
     void Update()
     {
         if (!isAlive) { return; }
-        if (!isHurt) { Run(); }          
-        FlipSprite();
-        AnimationJump();
+
+        CheckGround();
+        TryConsumeJump();
+        VariableJump();
+        UpdateFacing();
+        UpdateSquash();
+        UpdateAnimator();
+    }
+
+    void FixedUpdate()
+    {
+        if (!isAlive) { return; }
+        if (!isHurt) { Run(); }
+
+        // Caída más pesada = salto con mejor sensación
+        myRB.gravityScale = myRB.linearVelocityY < 0f ? fallGravityMultiplier : 1f;
+        if (myRB.linearVelocityY < -maxFallSpeed) { myRB.linearVelocityY = -maxFallSpeed; }
     }
 
     void OnMove(InputValue value)
@@ -75,21 +114,66 @@ public class PlayerMovement : MonoBehaviour
     void Run()
     {
         float speedFactor = isAttacking ? attackMoveMultiplier : 1f;
-        Vector2 playerVelocity = new Vector2(moveInput.x * runSpeed * speedFactor, myRB.linearVelocityY);
-        myRB.linearVelocity = playerVelocity;
+        float target = moveInput.x * runSpeed * speedFactor;
+        float rate = Mathf.Abs(target) > 0.01f ? acceleration : deceleration;
+        if (!isGrounded) { rate *= airControl; }
+        float vx = Mathf.MoveTowards(myRB.linearVelocityX, target, rate * Time.fixedDeltaTime);
+        myRB.linearVelocity = new Vector2(vx, myRB.linearVelocityY);
+    }
 
-        bool playerHasHorizontalSpeed = Mathf.Abs(myRB.linearVelocityX) > Mathf.Epsilon;
-        myAnimator.SetBool(PLAYER_RUNNING, playerHasHorizontalSpeed);
+    void CheckGround()
+    {
+        Bounds b = myBodyCollider.bounds;
+        bool wasGrounded = isGrounded;
+        isGrounded = Physics2D.OverlapBox(new Vector2(b.center.x, b.min.y), new Vector2(b.size.x * 0.8f, 0.12f), 0f, groundMask)
+                     && myRB.linearVelocityY < 0.5f;
+
+        if (isGrounded)
+        {
+            lastGroundedTime = Time.time;
+            isJumping = false;
+            if (!wasGrounded && lastAirVelY < -15f) { Land(); }
+        }
+        else
+        {
+            lastAirVelY = myRB.linearVelocityY;
+        }
+    }
+
+    void Land()
+    {
+        squash = new Vector2(1.25f, 0.78f);
+        GameFX.Dust(new Vector2(transform.position.x, myBodyCollider.bounds.min.y), 8);
     }
 
     void OnJump(InputValue value)
     {
-        if (!isAlive || isHurt) { return; }
-        if (!myFeet.IsTouchingLayers(LayerMask.GetMask(GROUND_GROUND))) { return; }
+        if (value.isPressed) { lastJumpPressedTime = Time.time; }
+    }
 
-        if (value.isPressed)
+    void TryConsumeJump()
+    {
+        if (isHurt || isJumping) { return; }
+        bool buffered = Time.time - lastJumpPressedTime <= jumpBuffer;
+        bool canJump = Time.time - lastGroundedTime <= coyoteTime;
+        if (!buffered || !canJump) { return; }
+
+        lastJumpPressedTime = -10f;
+        lastGroundedTime = -10f;
+        isJumping = true;
+        isGrounded = false;
+        myRB.linearVelocity = new Vector2(myRB.linearVelocityX, jumpSpeed);
+        squash = new Vector2(0.8f, 1.2f);
+        GameFX.Dust(new Vector2(transform.position.x, myBodyCollider.bounds.min.y), 5);
+    }
+
+    void VariableJump()
+    {
+        // Soltar el botón corta el salto: saltos cortos o largos según cuánto se mantenga.
+        if (isJumping && myRB.linearVelocityY > 0f && jumpAction != null && !jumpAction.IsPressed())
         {
-            myRB.linearVelocity += new Vector2(0f, jumpSpeed);
+            myRB.linearVelocityY *= jumpCutMultiplier;
+            isJumping = false;
         }
     }
 
@@ -110,28 +194,32 @@ public class PlayerMovement : MonoBehaviour
         yield return new WaitForSeconds(attackHitDelay);
 
         // Si nos golpearon durante el wind-up, se cancela el golpe
-        if (!isHurt && isAlive)
+        if (!isHurt && isAlive && attackPoint != null)
         {
-            Collider2D[] hits = Physics2D.OverlapCircleAll(attackPoint.position, attackRadius, enemyLayer);
-            foreach (Collider2D hit in hits)
+            bool hitSomething = false;
+            var already = new System.Collections.Generic.HashSet<EnemyMovement>();
+            foreach (Collider2D hit in Physics2D.OverlapCircleAll(attackPoint.position, attackRadius, enemyLayer))
             {
-                
-                Destroy(hit.gameObject);
+                var enemy = hit.GetComponentInParent<EnemyMovement>();
+                if (enemy == null || enemy.IsDead || !already.Add(enemy)) { continue; }
+                enemy.TakeHit(attackDamage, transform.position);
+                hitSomething = true;
             }
+            if (hitSomething) { GameFX.HitStop(0.06f); GameFX.Shake(0.4f); }
         }
 
         yield return new WaitForSeconds(Mathf.Max(0f, attackDuration - attackHitDelay));
         isAttacking = false;
     }
 
-    
     public void TakeDamage(int amount, Vector2 sourcePosition)
     {
         if (!isAlive || isInvulnerable) { return; }
 
         FindAnyObjectByType<Gamesession>().RemoveHealth(amount);
+        GameFX.Shake(0.8f);
+        GameFX.HitStop(0.08f);
 
-        
         if (!isAlive) { return; }
 
         StartCoroutine(HurtProcess(sourcePosition));
@@ -141,7 +229,8 @@ public class PlayerMovement : MonoBehaviour
     {
         isHurt = true;
         isInvulnerable = true;
-        isAttacking = false;   
+        isAttacking = false;
+        isJumping = false;
         myAnimator.SetTrigger(PLAYER_HURT);
 
         float direction = Mathf.Sign(transform.position.x - sourcePosition.x);
@@ -150,45 +239,71 @@ public class PlayerMovement : MonoBehaviour
         yield return new WaitForSeconds(hurtDuration);
         isHurt = false;
 
-        yield return new WaitForSeconds(Mathf.Max(0f, invulnerabilityTime - hurtDuration));
+        // Parpadeo durante la invulnerabilidad
+        float end = Time.time + Mathf.Max(0f, invulnerabilityTime - hurtDuration);
+        while (Time.time < end)
+        {
+            mySprite.enabled = !mySprite.enabled;
+            yield return new WaitForSeconds(0.07f);
+        }
+        mySprite.enabled = true;
         isInvulnerable = false;
     }
 
-    private void AnimationJump()
+    void UpdateAnimator()
     {
-        myAnimator.SetBool(PLAYER_JUMPING, !myFeet.IsTouchingLayers(LayerMask.GetMask(GROUND_GROUND)));
+        myAnimator.SetBool(PLAYER_RUNNING, Mathf.Abs(moveInput.x) > 0.1f && Mathf.Abs(myRB.linearVelocityX) > 0.5f);
+        myAnimator.SetBool(PLAYER_JUMPING, !isGrounded);
+        myAnimator.SetFloat(PLAYER_VELY, myRB.linearVelocityY);
+    }
+
+    void UpdateFacing()
+    {
+        if (isHurt || isAttacking) { return; } // no voltear al ser empujado o durante el golpe
+        if (moveInput.x > 0.1f) { facing = 1; }
+        else if (moveInput.x < -0.1f) { facing = -1; }
+    }
+
+    void UpdateSquash()
+    {
+        squash = Vector2.MoveTowards(squash, Vector2.one, 3f * Time.deltaTime);
+        transform.localScale = new Vector3(facing * squash.x, squash.y, 1f);
     }
 
     public void Die()
     {
-        if (!isAlive) { return; } 
+        if (!isAlive) { return; }
 
         StopAllCoroutines();
         StartCoroutine(DieProcess());
     }
 
-    void FlipSprite()
-    {
-        if (isHurt) { return; }   // no voltear al ser empujado hacia atrás
-        bool playerHasHorizontalSpeed = Mathf.Abs(myRB.linearVelocityX) > Mathf.Epsilon;
-        if (playerHasHorizontalSpeed)
-        {
-            transform.localScale = new Vector2(Mathf.Sign(myRB.linearVelocityX), 1f);
-        }
-    }
+    void OnTriggerEnter2D(Collider2D other) { HandleEnemyContact(other); }
+    void OnTriggerStay2D(Collider2D other) { HandleEnemyContact(other); }
 
-    private void OnTriggerEnter2D(Collider2D collision)
+    void HandleEnemyContact(Collider2D other)
     {
-        if (collision.tag != ENEMY_TAG) { return; }
+        if (!isAlive || Time.time < stompGraceUntil) { return; }
+        var enemy = other.GetComponentInParent<EnemyMovement>();
+        if (enemy == null || enemy.IsDead) { return; }
 
-        if (myFeet.IsTouchingLayers(LayerMask.GetMask(ENEMY_TAG)))
+        bool falling = myRB.linearVelocityY < 0.1f;
+        bool above = myBodyCollider.bounds.min.y > other.bounds.center.y;
+        if (falling && above)
         {
-            Destroy(collision.gameObject);
-            myRB.linearVelocity = new Vector2(0f, deathJump);
+            // Pisotón: daña al enemigo y rebota (más alto si se mantiene saltar)
+            enemy.TakeHit(1, transform.position);
+            bool held = jumpAction != null && jumpAction.IsPressed();
+            myRB.linearVelocityY = held ? jumpSpeed : stompBounce;
+            isJumping = held;
+            squash = new Vector2(0.85f, 1.15f);
+            stompGraceUntil = Time.time + 0.2f;
+            GameFX.HitStop(0.04f);
+            GameFX.Shake(0.3f);
         }
-        else if (myBodyCollider.IsTouchingLayers(LayerMask.GetMask(ENEMY_TAG)))
+        else
         {
-            TakeDamage(contactDamage, collision.transform.position);
+            TakeDamage(enemy.SendDamage(), other.bounds.center);
         }
     }
 
@@ -202,16 +317,18 @@ public class PlayerMovement : MonoBehaviour
     IEnumerator DieProcess()
     {
         isAlive = false;
+        mySprite.enabled = true;
+        myRB.gravityScale = 1f;
 
         myAnimator.SetBool(PLAYER_JUMPING, false);
         myAnimator.SetBool(PLAYER_RUNNING, false);
 
         myAnimator.SetTrigger(PLAYER_DYING);
         myRB.linearVelocity = new Vector2(0f, deathKick);
-        
-        // ¡Apagar ambos colliders para que caiga por el vacío!
-        myFeet.enabled = false;
-        myBodyCollider.enabled = false; // <--- Agrega esta línea
+        GameFX.Shake(1.2f);
+
+        // Apagar los colliders para que caiga por el vacío
+        foreach (var c in GetComponents<Collider2D>()) { c.enabled = false; }
 
         yield return new WaitForSeconds(loadDelay);
         int currentSceneIndex = UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex;

@@ -285,7 +285,7 @@ TextureImporter:
         width: 256
         height: 688
       alignment: 9
-      pivot: {x: 0.5257899, y: 0.4968014}
+      pivot: {x: 0.499275, y: 0.19186047}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -307,7 +307,7 @@ TextureImporter:
         width: 256
         height: 688
       alignment: 9
-      pivot: {x: 0.5257899, y: 0.4968014}
+      pivot: {x: 0.47575012, y: 0.19040698}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -329,7 +329,7 @@ TextureImporter:
         width: 256
         height: 688
       alignment: 9
-      pivot: {x: 0.5257899, y: 0.4968014}
+      pivot: {x: 0.4742293, y: 0.19040698}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -351,7 +351,7 @@ TextureImporter:
         width: 256
         height: 688
       alignment: 9
-      pivot: {x: 0.5257899, y: 0.4968014}
+      pivot: {x: 0.4759495, y: 0.19040698}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -373,7 +373,7 @@ TextureImporter:
         width: 256
         height: 688
       alignment: 9
-      pivot: {x: 0.5257899, y: 0.4968014}
+      pivot: {x: 0.46044818, y: 0.19040698}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -395,7 +395,7 @@ TextureImporter:
         width: 256
         height: 688
       alignment: 9
-      pivot: {x: 0.5257899, y: 0.4968014}
+      pivot: {x: 0.4384233, y: 0.18895349}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -417,7 +417,7 @@ TextureImporter:
         width: 256
         height: 688
       alignment: 9
-      pivot: {x: 0.5257899, y: 0.4968014}
+      pivot: {x: 0.43812522, y: 0.18895349}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -439,7 +439,7 @@ TextureImporter:
         width: 256
         height: 688
       alignment: 9
-      pivot: {x: 0.5257899, y: 0.4968014}
+      pivot: {x: 0.42627403, y: 0.19331396}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
